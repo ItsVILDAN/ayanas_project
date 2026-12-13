@@ -3,8 +3,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../background/deadline_worker.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../../core/preferences/preferences.dart';
+import '../../tasks/domain/deadline_check.dart';
+import '../../tasks/presentation/task_providers.dart';
 
 enum ReminderToggleResult { enabled, disabled, permissionDenied }
+
+/// Outcome of "Check deadlines now", rendered by the settings screen.
+sealed class CheckNowResult {
+  const CheckNowResult();
+}
+
+class NothingDue extends CheckNowResult {
+  const NothingDue();
+}
+
+class ReminderShown extends CheckNowResult {
+  const ReminderShown();
+}
+
+/// Tasks are due but notifications are blocked; [summary] is shown inline.
+class NotificationsBlocked extends CheckNowResult {
+  const NotificationsBlocked(this.summary);
+  final String summary;
+}
 
 /// Whether deadline reminders are on. Persisted in SharedPreferences and
 /// mirrored to the WorkManager periodic task.
@@ -37,6 +58,19 @@ class RemindersController extends Notifier<bool> {
     return enabled
         ? ReminderToggleResult.enabled
         : ReminderToggleResult.disabled;
+  }
+
+  /// Runs the same deadline check as the background worker, right now.
+  Future<CheckNowResult> checkNow() async {
+    final tasks = await ref.read(taskRepositoryProvider).watchTasks().first;
+    final report = checkDeadlines(tasks, DateTime.now());
+    if (report.isEmpty) return const NothingDue();
+    final service = ref.read(notificationServiceProvider);
+    if (!await service.requestPermission()) {
+      return NotificationsBlocked(report.title);
+    }
+    await service.showDeadlineReminder(report);
+    return const ReminderShown();
   }
 
   /// Turns reminders off if the user revoked the notification permission in

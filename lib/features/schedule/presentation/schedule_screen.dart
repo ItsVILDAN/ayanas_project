@@ -86,7 +86,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
           onSelectDay: (d) => setState(() => _day.value = d),
           onAdd: () => _addEntry(day),
           onDelete: (e) =>
-              ref.read(scheduleRepositoryProvider).deleteEntry(e.id),
+              ref.read(scheduleActionsProvider.notifier).delete(e.id),
         ),
         AsyncError(:final error) => ErrorView(
           message: 'Could not load schedule.\n$error',
@@ -116,7 +116,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
       builder: (_) => _EntryDialog(subjects: subjects, initialDay: day),
     );
     if (draft != null) {
-      await ref.read(scheduleRepositoryProvider).addEntry(draft);
+      await ref.read(scheduleActionsProvider.notifier).add(draft);
       if (mounted) setState(() => _day.value = draft.dayOfWeek);
     }
   }
@@ -438,7 +438,7 @@ class _ClassRow extends StatelessWidget {
                                   const SizedBox(width: 8),
                                   const StatusPill(
                                     label: 'Now',
-                                    icon: Icons.play_arrow_rounded,
+                                    live: true,
                                     tone: PillTone.primary,
                                   ),
                                 ],

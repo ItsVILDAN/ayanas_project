@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/state_views.dart';
 import '../domain/subject.dart';
 import 'subject_providers.dart';
@@ -61,9 +62,7 @@ class SubjectsScreen extends ConsumerWidget {
       builder: (_) => const _SubjectDialog(),
     );
     if (result != null) {
-      await ref
-          .read(subjectRepositoryProvider)
-          .addSubject(result.$1, result.$2);
+      await ref.read(subjectActionsProvider.notifier).add(result.$1, result.$2);
     }
   }
 
@@ -89,7 +88,7 @@ class SubjectsScreen extends ConsumerWidget {
       ),
     );
     if (ok == true) {
-      await ref.read(subjectRepositoryProvider).deleteSubject(s.id);
+      await ref.read(subjectActionsProvider.notifier).delete(s.id);
     }
   }
 }
@@ -151,7 +150,10 @@ class _SubjectDialogState extends State<_SubjectDialog> {
                     radius: 18,
                     backgroundColor: Color(c),
                     child: c == _color
-                        ? const Icon(Icons.check, color: Colors.white)
+                        ? Icon(
+                            Icons.check,
+                            color: StatusColors.of(context).onSwatch,
+                          )
                         : null,
                   ),
                 ),

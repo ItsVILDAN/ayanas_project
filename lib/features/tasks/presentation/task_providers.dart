@@ -85,3 +85,13 @@ class TaskActions extends Notifier<AsyncValue<int>?> {
 final taskActionsProvider = NotifierProvider<TaskActions, AsyncValue<int>?>(
   TaskActions.new,
 );
+
+/// Number of tasks per status filter, for the counts on the filter buttons.
+final taskCountsProvider = Provider<Map<TaskStatusFilter, int>>((ref) {
+  final tasks = ref.watch(tasksProvider).value ?? const <Task>[];
+  final now = ref.watch(nowProvider);
+  return {
+    for (final f in TaskStatusFilter.values)
+      f: applyTaskFilter(tasks, TaskFilter(status: f), now).length,
+  };
+});

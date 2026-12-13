@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/notifications/notification_service.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../core/widgets/ui.dart';
-import '../../tasks/domain/deadline_check.dart';
-import '../../tasks/presentation/task_providers.dart';
 import 'settings_controller.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -67,7 +64,7 @@ class SettingsScreen extends ConsumerWidget {
                   secondary: _IconBox(Icons.notifications_active_outlined),
                   title: const Text('Deadline reminders'),
                   subtitle: const Text(
-                    'Checks in the background every few hours. Android decides the exact time.',
+                    'Checks every few hours while the battery is not low. Android decides the exact time.',
                   ),
                   value: reminders,
                   onChanged: (v) async {
@@ -142,22 +139,16 @@ class SettingsScreen extends ConsumerWidget {
 
   Future<void> _checkNow(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
-    final tasks = await ref.read(tasksProvider.future);
-    final report = checkDeadlines(tasks, DateTime.now());
-    if (report.isEmpty) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('No tasks due within 24 hours.')),
-      );
-      return;
+    final result = await ref.read(remindersEnabledProvider.notifier).checkNow();
+    final message = switch (result) {
+      NothingDue() => 'No tasks due within 24 hours.',
+      NotificationsBlocked(:final summary) =>
+        '$summary (notifications are off)',
+      ReminderShown() => null,
+    };
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
     }
-    final service = ref.read(notificationServiceProvider);
-    if (!await service.requestPermission()) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('${report.title} (notifications are off)')),
-      );
-      return;
-    }
-    await service.showDeadlineReminder(report);
   }
 }
 

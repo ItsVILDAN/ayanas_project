@@ -12,13 +12,7 @@ import '../../tasks/domain/task.dart';
 import '../../tasks/presentation/task_providers.dart';
 import '../../tasks/presentation/widgets/task_tile.dart';
 import '../domain/dashboard_summary.dart';
-
-final dashboardSummaryProvider = Provider<AsyncValue<DashboardSummary>>((ref) {
-  final now = ref.watch(nowProvider);
-  return ref
-      .watch(tasksProvider)
-      .whenData((t) => DashboardSummary.from(t, now));
-});
+import 'dashboard_providers.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -115,7 +109,6 @@ class _DashboardBody extends ConsumerWidget {
             builder: (context, c) {
               final columns = c.maxWidth >= 600 ? 4 : 2;
               const gap = 12.0;
-              final width = (c.maxWidth - (columns - 1) * gap) / columns;
               final cards = [
                 _StatCard(
                   label: 'Due today',
@@ -139,12 +132,20 @@ class _DashboardBody extends ConsumerWidget {
                   icon: Icons.task_alt,
                 ),
               ];
-              return Wrap(
-                spacing: gap,
-                runSpacing: gap,
-                children: [
-                  for (final c in cards) SizedBox(width: width, child: c),
-                ],
+              // Lazy grid inside the outer ListView: it sizes itself to its
+              // content and lets the page do the scrolling.
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                itemCount: cards.length,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  crossAxisSpacing: gap,
+                  mainAxisSpacing: gap,
+                  mainAxisExtent: 72,
+                ),
+                itemBuilder: (context, i) => cards[i],
               );
             },
           ),

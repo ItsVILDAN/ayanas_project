@@ -65,8 +65,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
 
     final tasks = allTasks.value ?? const <Task>[];
     final hasCachedTasks = tasks.isNotEmpty;
-    int count(TaskStatusFilter f) =>
-        applyTaskFilter(tasks, TaskFilter(status: f), now).length;
+    final counts = ref.watch(taskCountsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -148,7 +147,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                     padding: const EdgeInsets.only(right: 6),
                     child: _FilterButton(
                       label: _filterLabel(f),
-                      count: count(f),
+                      count: counts[f] ?? 0,
                       selected: filter.status == f,
                       onTap: () =>
                           ref.read(taskFilterProvider.notifier).setStatus(f),
