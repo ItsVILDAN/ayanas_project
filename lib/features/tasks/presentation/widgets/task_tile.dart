@@ -5,6 +5,7 @@ import '../../../../core/utils/formatting.dart';
 import '../../../../core/widgets/ui.dart';
 import '../../../subjects/domain/subject.dart';
 import '../../domain/task.dart';
+import 'owner_avatar.dart';
 
 /// Bordered task card: square checkbox, title, subject dot + due time and a
 /// status pill. Status is conveyed by icon + text, not colour alone.
@@ -124,6 +125,13 @@ class TaskTile extends StatelessWidget {
                             if (subject != null) ...[
                               SubjectDot(color: Color(subject!.colorValue)),
                               const SizedBox(width: 6),
+                            ] else if (task.ownerAvatarUrl != null) ...[
+                              OwnerAvatar(
+                                url: task.ownerAvatarUrl!,
+                                userId: task.remoteUserId!,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 6),
                             ],
                             Expanded(
                               child: Text(
@@ -207,9 +215,7 @@ class _CheckBox extends StatelessWidget {
                           Icons.check,
                           key: const ValueKey(true),
                           size: 16,
-                          color: Theme.of(context).brightness == Brightness.dark
-                              ? Colors.black
-                              : Colors.white,
+                          color: status.onSuccess,
                         )
                       : const SizedBox.shrink(key: ValueKey(false)),
                 ),

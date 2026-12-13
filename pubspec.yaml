@@ -46,6 +46,7 @@ dependencies:
   workmanager: ^0.10.10
   flutter_local_notifications: ^23.0.4
   intl: ^0.20.3
+  cached_network_image: ^4.1.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

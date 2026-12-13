@@ -8,6 +8,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../subjects/presentation/subject_providers.dart';
 import '../domain/task.dart';
 import 'task_providers.dart';
+import 'widgets/owner_avatar.dart';
 import '../../../core/widgets/ui.dart';
 
 class TaskDetailScreen extends ConsumerWidget {
@@ -168,6 +169,16 @@ class _DetailBody extends ConsumerWidget {
                 title: const Text('Description'),
                 subtitle: Text(task.description ?? 'No description'),
               ),
+              if (task.ownerAvatarUrl != null)
+                ListTile(
+                  leading: OwnerAvatar(
+                    url: task.ownerAvatarUrl!,
+                    userId: task.remoteUserId!,
+                    size: 40,
+                  ),
+                  title: const Text('Imported from DummyJSON'),
+                  subtitle: Text('Sample user #${task.remoteUserId}'),
+                ),
             ],
           ),
         ),
