@@ -21,15 +21,27 @@ StudyFlow is a student productivity application for organizing assignments, subj
 
 ## Screenshots
 
-Taken from the running app on an Android 37 emulator.
+Taken from the running app on an Android 37 emulator. The UI follows the StudyFlow design (indigo Flat Design, Plus Jakarta Sans); see "Design" below.
 
 | Dashboard (light) | Tasks with imported samples | Dashboard (dark) |
 |---|---|---|
 | <img src="docs/screenshots/01_dashboard_light.png" width="240" alt="Dashboard, light theme"> | <img src="docs/screenshots/02_tasks_imported.png" width="240" alt="Task list after importing sample tasks"> | <img src="docs/screenshots/05_dashboard_dark.png" width="240" alt="Dashboard, dark theme"> |
 
-| Settings (dark) | Offline error with retry | Deadline notification |
+| New task form | Weekly schedule | Deadline notification |
 |---|---|---|
-| <img src="docs/screenshots/04_settings_dark.png" width="240" alt="Settings, dark theme"> | <img src="docs/screenshots/06_offline_error.png" width="240" alt="Offline banner over cached tasks"> | <img src="docs/screenshots/07_notification.png" width="240" alt="Deadline reminder notification"> |
+| <img src="docs/screenshots/03_task_form.png" width="240" alt="New task form with subject chips and quick dates"> | <img src="docs/screenshots/11_schedule.png" width="240" alt="Schedule with week strip and the current class highlighted"> | <img src="docs/screenshots/07_notification.png" width="240" alt="Deadline reminder notification"> |
+
+## Design
+
+The interface implements the StudyFlow design canvas (made with the ui-ux-pro-max skill):
+
+- **Style:** Flat Design with micro-interactions: no shadows or gradients, 150 ms tap feedback, 250 ms content changes.
+- **Colours:** explicit light and dark tokens in `lib/core/theme/app_theme.dart` (primary #4F46E5, accent #EA580C, success #047857, error #DC2626). Status colours live in the `StatusColors` theme extension.
+- **Font:** Plus Jakarta Sans (bundled in `assets/fonts/`, SIL Open Font License, see `assets/fonts/OFL.txt`).
+- **Components:** bordered cards, a square 24 dp checkbox inside a 44 dp touch target, status pills that always pair an icon with a word (Overdue, Today, Done), and filter buttons with counts.
+- **Screens:** "Your day" dashboard with a progress ring, a task form with labels above fields, subject chips and quick dates, and a schedule with a week strip and a highlighted "Now" class.
+
+Shared widgets are in `lib/core/widgets/ui.dart`.
 
 ## 2. Selected development track
 

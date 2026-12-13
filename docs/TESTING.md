@@ -50,7 +50,7 @@ Device: Android Emulator "Medium Phone", API 37, x86_64. Debug APK.
 
 | Check | How | Result | Evidence |
 |---|---|---|---|
-| App starts, empty state | Fresh install | Dashboard and "No tasks yet" shown, no crash | `screenshots/01_dashboard_light.png` |
+| App starts, empty state | Fresh install | Dashboard and "No tasks yet" shown, no crash | — |
 | REST import | Tasks → Import samples | "Imported 30 sample tasks", labelled "Sample task · no deadline" | `screenshots/02_tasks_imported.png` |
 | Create task | New task → title → Create | Task appears at top of list, due tomorrow 18:00 | `screenshots/03_task_form.png` |
 | Edit task, back navigation | Detail → Edit → change deadline → Save → Back | Saved, returned to list | — |
@@ -70,6 +70,22 @@ Bugs found and fixed during these checks:
 - Offline message said "Showing saved tasks" twice → shortened.
 - Reminders switch stayed "on" after the permission was revoked in Android settings → now re-checked on start and resume (`syncWithPermission`).
 - Periodic task was re-registered with `update` on every app start, resetting its schedule → app start now uses `keep`; the 15-minute initial delay was removed so the first check runs right after reminders are enabled.
+
+## 4a. Redesign check on the emulator (2026-12-13)
+
+The design canvas was applied to the app (theme tokens, Plus Jakarta Sans, restyled Dashboard, Tasks, task form, Schedule and Settings). Release APK installed over the existing data.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Dashboard: "Your day", progress ring, 2×2 stats, Today / Upcoming sections, Today and Done pills | Matches the design | `screenshots/01_dashboard_light.png` |
+| Tasks: search field, filter buttons with counts, bordered cards, subject dot + due time | Matches the design | `screenshots/02_tasks_imported.png` |
+| Task form: labels above fields, subject chips, separate date and time buttons, quick dates, "Due in …" hint | Matches the design; created and edited tasks with it | `screenshots/03_task_form.png` |
+| Dark theme persisted from the previous run | Dark tokens applied | `screenshots/05_dashboard_dark.png` |
+| Schedule: week strip, day header with class count and total time, "Now" highlight with minutes left | Matches the design; "50 min left" updated by the per-minute clock | `screenshots/11_schedule.png` |
+
+Found and fixed: the "Now" class showed a stale "1 h left" because the clock only refreshed on app resume. `nowProvider` now also refreshes at every minute boundary.
+
+Screenshots `04`, `06`, `07`, `08`, `09` and `10` were taken before the redesign. `05` was taken just before the final wording change of the progress-card hint. Settings, the offline banner and landscape were not re-captured in the new style: the emulator was shared with another app at that point.
 
 ## 5. Not verified yet
 
