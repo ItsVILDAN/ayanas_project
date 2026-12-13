@@ -34,12 +34,12 @@ abstract interface class SubjectRepository {
 
 /// Palette offered when creating a subject.
 const subjectPalette = <int>[
-  0xFF3F51B5,
-  0xFF00897B,
-  0xFFE65100,
-  0xFF8E24AA,
-  0xFFC62828,
-  0xFF2E7D32,
-  0xFF0277BD,
-  0xFF6D4C41,
+  0xFF4F46E5,
+  0xFF0D9488,
+  0xFFEA580C,
+  0xFF9333EA,
+  0xFFDC2626,
+  0xFF059669,
+  0xFF0284C7,
+  0xFF92400E,
 ];

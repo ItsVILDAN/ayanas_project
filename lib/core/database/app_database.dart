@@ -38,9 +38,9 @@ class AppDatabase extends _$AppDatabase {
   Future<void> _seedSubjects() async {
     await batch((b) {
       b.insertAll(subjects, [
-        SubjectsCompanion.insert(name: 'Mathematics', colorValue: 0xFF3F51B5),
-        SubjectsCompanion.insert(name: 'Programming', colorValue: 0xFF00897B),
-        SubjectsCompanion.insert(name: 'English', colorValue: 0xFFE65100),
+        SubjectsCompanion.insert(name: 'Mathematics', colorValue: 0xFF4F46E5),
+        SubjectsCompanion.insert(name: 'Programming', colorValue: 0xFF0D9488),
+        SubjectsCompanion.insert(name: 'English', colorValue: 0xFFEA580C),
       ]);
     });
   }
