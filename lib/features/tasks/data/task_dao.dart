@@ -43,7 +43,8 @@ class TaskDao extends DatabaseAccessor<AppDatabase> with _$TaskDaoMixin {
           tasks,
           e,
           onConflict: DoUpdate(
-            (old) => TasksCompanion(title: e.title),
+            (old) =>
+                TasksCompanion(title: e.title, remoteUserId: e.remoteUserId),
             target: [tasks.remoteId],
           ),
         );

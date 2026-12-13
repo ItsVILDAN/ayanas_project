@@ -20,6 +20,7 @@ abstract final class TaskMapper {
     createdAt: row.createdAt,
     source: row.source == 'remote' ? TaskSource.remote : TaskSource.local,
     remoteId: row.remoteId,
+    remoteUserId: row.remoteUserId,
   );
 
   static TaskRow toRow(Task task) => TaskRow(
@@ -32,6 +33,7 @@ abstract final class TaskMapper {
     createdAt: task.createdAt,
     source: task.source.name,
     remoteId: task.remoteId,
+    remoteUserId: task.remoteUserId,
   );
 
   static TasksCompanion fromDraft(TaskDraft draft) => TasksCompanion.insert(
@@ -47,6 +49,7 @@ abstract final class TaskMapper {
     isCompleted: Value(dto.completed),
     source: const Value('remote'),
     remoteId: Value(dto.id),
+    remoteUserId: Value(dto.userId),
   );
 
   static String? _blankToNull(String? s) =>

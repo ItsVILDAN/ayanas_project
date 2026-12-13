@@ -19,7 +19,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -27,9 +27,13 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
       await _seedSubjects();
     },
-    // Future schema changes: bump [schemaVersion] and add steps here,
-    // e.g. `if (from < 2) await m.addColumn(tasks, tasks.priority);`
-    onUpgrade: (m, from, to) async {},
+    // Each step upgrades one version; data in existing rows is kept.
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        // v2: owner of imported sample tasks, for the avatar image.
+        await m.addColumn(tasks, tasks.remoteUserId);
+      }
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

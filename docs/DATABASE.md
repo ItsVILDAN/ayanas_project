@@ -21,6 +21,7 @@ SQLite is the local source of truth for user-created assignments and timetable d
 | created_at | date/time integer representation | Creation timestamp |
 | source | text | `local` or `remote` |
 | remote_id | integer, nullable, unique | DummyJSON id; upsert key for imported tasks |
+| remote_user_id | integer, nullable | DummyJSON `userId` of an imported task (added in v2); used for the owner avatar |
 
 ### subjects
 
@@ -66,7 +67,7 @@ Use Drift schema versioning. When the schema changes:
 3. Test migration from the previous schema.
 4. Preserve existing user data.
 
-Current `schemaVersion` is 1, so no migration exists yet; `onUpgrade` in `app_database.dart` is where steps go. On first creation three subjects (Mathematics, Programming, English) are seeded.
+Current `schemaVersion` is 2. Migration v1 → v2 (`onUpgrade` in `app_database.dart`) adds `tasks.remote_user_id`; existing rows keep their data and get the value on the next import. `test/unit/migration_test.dart` builds a real v1 database with data, opens it with the current code and checks the upgrade. On first creation three subjects (Mathematics, Programming, English) are seeded.
 
 ## 6. Key-value preferences
 

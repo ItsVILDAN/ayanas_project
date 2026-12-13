@@ -375,6 +375,17 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
+  static const VerificationMeta _remoteUserIdMeta = const VerificationMeta(
+    'remoteUserId',
+  );
+  @override
+  late final GeneratedColumn<int> remoteUserId = GeneratedColumn<int>(
+    'remote_user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -386,6 +397,7 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
     createdAt,
     source,
     remoteId,
+    remoteUserId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -458,6 +470,15 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
         remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta),
       );
     }
+    if (data.containsKey('remote_user_id')) {
+      context.handle(
+        _remoteUserIdMeta,
+        remoteUserId.isAcceptableOrUnknown(
+          data['remote_user_id']!,
+          _remoteUserIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -503,6 +524,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
         DriftSqlType.int,
         data['${effectivePrefix}remote_id'],
       ),
+      remoteUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remote_user_id'],
+      ),
     );
   }
 
@@ -528,6 +553,10 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
 
   /// Identifier of an imported remote record, used as the upsert key.
   final int? remoteId;
+
+  /// DummyJSON `userId` of an imported record (schema v2). Used for the
+  /// owner avatar; null for local tasks and rows imported before v2.
+  final int? remoteUserId;
   const TaskRow({
     required this.id,
     required this.title,
@@ -538,6 +567,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     required this.createdAt,
     required this.source,
     this.remoteId,
+    this.remoteUserId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -558,6 +588,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     map['source'] = Variable<String>(source);
     if (!nullToAbsent || remoteId != null) {
       map['remote_id'] = Variable<int>(remoteId);
+    }
+    if (!nullToAbsent || remoteUserId != null) {
+      map['remote_user_id'] = Variable<int>(remoteUserId);
     }
     return map;
   }
@@ -581,6 +614,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       remoteId: remoteId == null && nullToAbsent
           ? const Value.absent()
           : Value(remoteId),
+      remoteUserId: remoteUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteUserId),
     );
   }
 
@@ -599,6 +635,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       source: serializer.fromJson<String>(json['source']),
       remoteId: serializer.fromJson<int?>(json['remoteId']),
+      remoteUserId: serializer.fromJson<int?>(json['remoteUserId']),
     );
   }
   @override
@@ -614,6 +651,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'source': serializer.toJson<String>(source),
       'remoteId': serializer.toJson<int?>(remoteId),
+      'remoteUserId': serializer.toJson<int?>(remoteUserId),
     };
   }
 
@@ -627,6 +665,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     DateTime? createdAt,
     String? source,
     Value<int?> remoteId = const Value.absent(),
+    Value<int?> remoteUserId = const Value.absent(),
   }) => TaskRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -637,6 +676,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     createdAt: createdAt ?? this.createdAt,
     source: source ?? this.source,
     remoteId: remoteId.present ? remoteId.value : this.remoteId,
+    remoteUserId: remoteUserId.present ? remoteUserId.value : this.remoteUserId,
   );
   TaskRow copyWithCompanion(TasksCompanion data) {
     return TaskRow(
@@ -653,6 +693,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       source: data.source.present ? data.source.value : this.source,
       remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
+      remoteUserId: data.remoteUserId.present
+          ? data.remoteUserId.value
+          : this.remoteUserId,
     );
   }
 
@@ -667,7 +710,8 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
           ..write('isCompleted: $isCompleted, ')
           ..write('createdAt: $createdAt, ')
           ..write('source: $source, ')
-          ..write('remoteId: $remoteId')
+          ..write('remoteId: $remoteId, ')
+          ..write('remoteUserId: $remoteUserId')
           ..write(')'))
         .toString();
   }
@@ -683,6 +727,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     createdAt,
     source,
     remoteId,
+    remoteUserId,
   );
   @override
   bool operator ==(Object other) =>
@@ -696,7 +741,8 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
           other.isCompleted == this.isCompleted &&
           other.createdAt == this.createdAt &&
           other.source == this.source &&
-          other.remoteId == this.remoteId);
+          other.remoteId == this.remoteId &&
+          other.remoteUserId == this.remoteUserId);
 }
 
 class TasksCompanion extends UpdateCompanion<TaskRow> {
@@ -709,6 +755,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
   final Value<DateTime> createdAt;
   final Value<String> source;
   final Value<int?> remoteId;
+  final Value<int?> remoteUserId;
   const TasksCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -719,6 +766,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     this.createdAt = const Value.absent(),
     this.source = const Value.absent(),
     this.remoteId = const Value.absent(),
+    this.remoteUserId = const Value.absent(),
   });
   TasksCompanion.insert({
     this.id = const Value.absent(),
@@ -730,6 +778,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     this.createdAt = const Value.absent(),
     this.source = const Value.absent(),
     this.remoteId = const Value.absent(),
+    this.remoteUserId = const Value.absent(),
   }) : title = Value(title);
   static Insertable<TaskRow> custom({
     Expression<int>? id,
@@ -741,6 +790,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     Expression<DateTime>? createdAt,
     Expression<String>? source,
     Expression<int>? remoteId,
+    Expression<int>? remoteUserId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -752,6 +802,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
       if (createdAt != null) 'created_at': createdAt,
       if (source != null) 'source': source,
       if (remoteId != null) 'remote_id': remoteId,
+      if (remoteUserId != null) 'remote_user_id': remoteUserId,
     });
   }
 
@@ -765,6 +816,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     Value<DateTime>? createdAt,
     Value<String>? source,
     Value<int?>? remoteId,
+    Value<int?>? remoteUserId,
   }) {
     return TasksCompanion(
       id: id ?? this.id,
@@ -776,6 +828,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
       createdAt: createdAt ?? this.createdAt,
       source: source ?? this.source,
       remoteId: remoteId ?? this.remoteId,
+      remoteUserId: remoteUserId ?? this.remoteUserId,
     );
   }
 
@@ -809,6 +862,9 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     if (remoteId.present) {
       map['remote_id'] = Variable<int>(remoteId.value);
     }
+    if (remoteUserId.present) {
+      map['remote_user_id'] = Variable<int>(remoteUserId.value);
+    }
     return map;
   }
 
@@ -823,7 +879,8 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
           ..write('isCompleted: $isCompleted, ')
           ..write('createdAt: $createdAt, ')
           ..write('source: $source, ')
-          ..write('remoteId: $remoteId')
+          ..write('remoteId: $remoteId, ')
+          ..write('remoteUserId: $remoteUserId')
           ..write(')'))
         .toString();
   }
@@ -1634,6 +1691,7 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<DateTime> createdAt,
   Value<String> source,
   Value<int?> remoteId,
+  Value<int?> remoteUserId,
 });
 typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<int> id,
@@ -1645,6 +1703,7 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<DateTime> createdAt,
   Value<String> source,
   Value<int?> remoteId,
+  Value<int?> remoteUserId,
 });
 
 final class $$TasksTableReferences
@@ -1714,6 +1773,11 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
 
   ColumnFilters<int> get remoteId => $composableBuilder(
     column: $table.remoteId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remoteUserId => $composableBuilder(
+    column: $table.remoteUserId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1790,6 +1854,11 @@ class $$TasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get remoteUserId => $composableBuilder(
+    column: $table.remoteUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SubjectsTableOrderingComposer get subjectId {
     final $$SubjectsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -1850,6 +1919,11 @@ class $$TasksTableAnnotationComposer
 
   GeneratedColumn<int> get remoteId =>
       $composableBuilder(column: $table.remoteId, builder: (column) => column);
+
+  GeneratedColumn<int> get remoteUserId => $composableBuilder(
+    column: $table.remoteUserId,
+    builder: (column) => column,
+  );
 
   $$SubjectsTableAnnotationComposer get subjectId {
     final $$SubjectsTableAnnotationComposer composer = $composerBuilder(
@@ -1912,6 +1986,7 @@ class $$TasksTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<int?> remoteId = const Value.absent(),
+                Value<int?> remoteUserId = const Value.absent(),
               }) => TasksCompanion(
                 id: id,
                 title: title,
@@ -1922,6 +1997,7 @@ class $$TasksTableTableManager
                 createdAt: createdAt,
                 source: source,
                 remoteId: remoteId,
+                remoteUserId: remoteUserId,
               ),
           createCompanionCallback:
               ({
@@ -1934,6 +2010,7 @@ class $$TasksTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<int?> remoteId = const Value.absent(),
+                Value<int?> remoteUserId = const Value.absent(),
               }) => TasksCompanion.insert(
                 id: id,
                 title: title,
@@ -1944,6 +2021,7 @@ class $$TasksTableTableManager
                 createdAt: createdAt,
                 source: source,
                 remoteId: remoteId,
+                remoteUserId: remoteUserId,
               ),
           withReferenceMapper: (p0) => p0
               .map(

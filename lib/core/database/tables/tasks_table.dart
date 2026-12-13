@@ -25,4 +25,8 @@ class Tasks extends Table {
 
   /// Identifier of an imported remote record, used as the upsert key.
   IntColumn get remoteId => integer().nullable().unique()();
+
+  /// DummyJSON `userId` of an imported record (schema v2). Used for the
+  /// owner avatar; null for local tasks and rows imported before v2.
+  IntColumn get remoteUserId => integer().nullable()();
 }

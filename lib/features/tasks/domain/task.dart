@@ -15,6 +15,7 @@ class Task {
     required this.createdAt,
     this.source = TaskSource.local,
     this.remoteId,
+    this.remoteUserId,
   });
 
   final int id;
@@ -28,6 +29,15 @@ class Task {
   final DateTime createdAt;
   final TaskSource source;
   final int? remoteId;
+
+  /// DummyJSON user who owns an imported task; null for local tasks.
+  final int? remoteUserId;
+
+  /// Identicon for the owner of an imported task (loaded and cached by
+  /// cached_network_image in the UI).
+  String? get ownerAvatarUrl => remoteUserId == null
+      ? null
+      : 'https://dummyjson.com/icon/user-$remoteUserId/128';
 
   bool isOverdue(DateTime now) =>
       !isCompleted && deadline != null && deadline!.isBefore(now);
@@ -48,6 +58,7 @@ class Task {
     createdAt: createdAt,
     source: source,
     remoteId: remoteId,
+    remoteUserId: remoteUserId,
   );
 
   @override
@@ -61,7 +72,8 @@ class Task {
       other.isCompleted == isCompleted &&
       other.createdAt == createdAt &&
       other.source == source &&
-      other.remoteId == remoteId;
+      other.remoteId == remoteId &&
+      other.remoteUserId == remoteUserId;
 
   @override
   int get hashCode => Object.hash(
@@ -74,6 +86,7 @@ class Task {
     createdAt,
     source,
     remoteId,
+    remoteUserId,
   );
 
   @override
