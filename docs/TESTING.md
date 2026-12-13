@@ -39,6 +39,9 @@ The assignment requires at least 5 unit tests and 3 UI tests, plus static analys
 |---|---|---|
 | 2026-12-13 | `flutter analyze` | No issues found |
 | 2026-12-13 | `flutter test` | 22 tests, all passed (re-run after the fixes below) |
+| 2026-12-13 | `flutter test` (after the requirements review) | 29 tests, all passed: added schema migration (2), state holders (5) |
+| 2026-12-13 | `flutter analyze` (after the requirements review) | No issues |
+| 2026-12-13 | `flutter build apk --release` | Built, 62.1 MB |
 | 2026-12-13 | `flutter build apk --debug` | Built `build/app/outputs/flutter-apk/app-debug.apk` |
 | 2026-12-13 | `flutter build apk --release` | Built and signed with the upload key (`apksigner verify`: v2 OK) |
 
@@ -91,6 +94,7 @@ Screenshots `04`, `06`, `07`, `08`, `09` and `10` were taken before the redesign
 
 - The worker's 3-hour periodic runs over a long period (only the first run after enabling was observed).
 - On Android 16 the notification shade shows the app icon; after reinstalling over the old debug build SystemUI kept showing the cached Flutter icon there (the status-bar icon is the new one).
+- Changes from the requirements review were not run on the emulator, because another app was using it: avatars of imported tasks (`cached_network_image`), the v1 → v2 upgrade of the existing emulator database (covered by `migration_test.dart` on real SQLite), the pulsing "Now" dot, and the battery constraint on the worker.
 
 ## 6. Commands
 

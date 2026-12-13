@@ -2,13 +2,13 @@
 
 > **Project type:** Android Development final project  
 > **Track:** Flutter (Dart)  
-> **Status:** Implemented and checked on an Android 37 emulator. `flutter analyze` is clean, `flutter test` passes (22 tests). Remaining open items are listed in [docs/TESTING.md](docs/TESTING.md#5-not-verified-yet).
+> **Status:** Implemented and checked on an Android 37 emulator. `flutter analyze` is clean, `flutter test` passes (29 tests). Remaining open items are listed in [docs/TESTING.md](docs/TESTING.md#5-not-verified-yet).
 
 ## 1. Project overview
 
 StudyFlow is a student productivity application for organizing assignments, subjects, and class schedules. It is designed to help students track deadlines, monitor task completion, and receive reminders.
 
-### Planned core features
+### Features
 
 - Dashboard with today's tasks and upcoming deadlines.
 - Assignment list with search, filtering, and completion status.
@@ -16,7 +16,7 @@ StudyFlow is a student productivity application for organizing assignments, subj
 - Subject management and weekly class schedule.
 - Light and dark themes.
 - Local persistence and offline access to saved data.
-- REST API integration for retrieving sample task data.
+- REST API integration (DummyJSON `/todos`) for sample tasks, with owner avatars loaded by `cached_network_image`.
 - Background deadline checks and local notifications.
 
 ## Screenshots
@@ -45,7 +45,9 @@ Shared widgets are in `lib/core/widgets/ui.dart`.
 
 ## 2. Selected development track
 
-This project uses **Flutter (Dart)** only. Do not mix Kotlin application code into the Flutter implementation. Android platform configuration may still be required for permissions, notification channels, and background execution.
+This project uses **Flutter (Dart)** only, with no Kotlin application code. Android configuration is limited to permissions, notification resources, signing and the launcher icon.
+
+**Why Flutter:** it is the stack used in class, labs and code reviews, so every required layer (Riverpod, go_router, drift, Retrofit, WorkManager) has an in-class reference. Hot reload also made UI iteration fast. Riverpod providers act as the DI graph, so tests can swap any repository or service with `ProviderScope` overrides.
 
 ## 3. Technology stack
 
@@ -60,6 +62,7 @@ This project uses **Flutter (Dart)** only. Do not mix Kotlin application code in
 | Key-value storage | shared_preferences | Theme and simple preferences |
 | Background work | workmanager | Deferred background deadline checks |
 | Notifications | flutter_local_notifications | Local reminders |
+| Network images | cached_network_image | Avatars of imported sample tasks, cached on disk |
 | Tests | flutter_test, mocktail | Unit and widget tests |
 
 Use compatible package versions when implementing; record the actual versions in `pubspec.yaml`.
@@ -160,37 +163,36 @@ flutter test
 flutter analyze
 ```
 
-Last recorded run (2026-12-13): `flutter analyze` — no issues; `flutter test` — 22 tests passed (9 repository, 6 domain-logic, 3 reminders, 4 widget). Details and the list of manual device checks still to do: [docs/TESTING.md](docs/TESTING.md).
+Last recorded run (2026-12-13): `flutter analyze` — no issues; `flutter test` — 29 tests passed (9 repository, 2 migration, 6 domain-logic, 3 reminders, 5 state-holder, 4 widget). Details and the list of manual device checks still to do: [docs/TESTING.md](docs/TESTING.md).
 
 ## 11. Core requirement mapping
 
 | Requirement area | Implementation |
 |---|---|
-| 1. Screens | `lib/features/dashboard/presentation/dashboard_screen.dart`, `tasks/presentation/tasks_screen.dart`, `schedule/presentation/schedule_screen.dart`, `settings/presentation/settings_screen.dart`; plus `task_form_screen.dart`, `task_detail_screen.dart`, `subjects/presentation/subjects_screen.dart` |
-| 2. Lists | `TasksScreen` — `ListView.builder` over the Drift stream (`tasksProvider`), search + status filter chips |
-| 3. Theming | `lib/core/theme/app_theme.dart` (Material 3 `ColorScheme.fromSeed`, light/dark), `theme_controller.dart` |
-| Animation | `AnimatedContainer` (`TaskTile`, stat cards), `AnimatedSwitcher` (async states, check icon), `Hero` (task title list → detail), `TweenAnimationBuilder` (progress) |
-| Accessibility | `Semantics` labels/headers, tooltips on all icon buttons, status shown as icon + text (not colour only), Material 3 contrast, no fixed text sizes |
-| 6. Lifecycle | Data in Drift; `AppLifecycleListener` in `lib/app.dart` refreshes the clock on resume; `RestorationMixin` in `task_form_screen.dart`; `restorationScopeId` on app and router |
-| 7. State | Riverpod 3 `Notifier`s: `TaskActions`, `TaskFilterController`, `ThemeController`, `RemindersController`; `StreamProvider`s for data |
-| 8. Navigation | `lib/core/router/app_router.dart` — go_router `StatefulShellRoute` (bottom nav), `/tasks/new`, `/tasks/:id`, `/tasks/:id/edit`, `/schedule/subjects` |
-| 9. Async UI | `lib/core/widgets/state_views.dart` (`LoadingView`, `ErrorView` with retry, `EmptyView`); sync errors show a `MaterialBanner` with Retry while cached tasks stay visible |
+| 1. Screens | `lib/features/dashboard/presentation/dashboard_screen.dart`, `tasks/presentation/tasks_screen.dart` (list), `tasks/presentation/task_detail_screen.dart` (detail), `tasks/presentation/task_form_screen.dart` (create/edit form), `schedule/presentation/schedule_screen.dart`, `settings/presentation/settings_screen.dart`, `subjects/presentation/subjects_screen.dart` |
+| 2. Lists | `TasksScreen`: `ListView.builder` over the Drift stream (`tasksProvider`). `DashboardScreen`: `GridView.builder` for the stat cards. Network images: `tasks/presentation/widgets/owner_avatar.dart` (`cached_network_image` with placeholder and error image) |
+| 3. Theming | `lib/core/theme/app_theme.dart`: Material 3, `ColorScheme.fromSeed` pinned to the design tokens, light and dark, `StatusColors` theme extension; widgets take colours only from the theme. Choice persisted by `theme_controller.dart` |
+| 4. Animation | `AnimatedContainer` (task cards, stat cards, filters, chips), `AnimationController` (`PulsingDot` in `lib/core/widgets/ui.dart`, the "Now" class), `Hero` (task title list → detail), `AnimatedSwitcher` (async states, checkbox), `TweenAnimationBuilder` (progress ring) |
+| 5. Accessibility | `Semantics` labels, headers and selected state; tooltips on icon buttons; status shown as icon + text; 44–48 dp touch targets; looping animation stops when the system reduces motion |
+| 6. Lifecycle | `AppLifecycleListener` in `lib/app.dart` refreshes the clock and re-checks notification permission on resume; `initState`/`dispose` for controllers and timers; `RestorationMixin` in `task_form_screen.dart` and `schedule_screen.dart` (rotation and process death) |
+| 7. State | Riverpod `Notifier`s: `TaskActions`, `TaskFilterController` (`task_providers.dart`), `ScheduleActions` (`schedule_providers.dart`), `SubjectActions` (`subject_providers.dart`), `ThemeController`, `RemindersController` (`settings_controller.dart`). Derived state: `dashboardSummaryProvider`, `taskCountsProvider`, `filteredTasksProvider`. Screens only render state and forward events |
+| 8. Navigation | `lib/core/router/app_router.dart`: go_router `StatefulShellRoute` (bottom nav with saved stacks), `/tasks/:id` and `/tasks/:id/edit` (arguments), `/tasks/new`, `/schedule/subjects` |
+| 9. Async UI | `lib/core/widgets/state_views.dart` (`LoadingView`, `ErrorView` with retry, `EmptyView`) used by every data screen; sync errors show a `MaterialBanner` with Retry while cached tasks stay visible |
 | 10. Network | `lib/features/tasks/data/task_api.dart` (Retrofit), `task_dto.dart` (json_serializable), `lib/core/network/dio_client.dart` (timeouts) |
-| 11. Architecture and DI | `TaskRepository` / `SubjectRepository` / `ScheduleRepository` contracts in `domain/`, implementations in `data/`, wired in `*_providers.dart` |
-| 12. Persistence | `lib/core/database/` — Drift, 3 tables with foreign keys; `shared_preferences` for `theme_mode` and `notifications_enabled` |
-| 13. Background work | `lib/background/deadline_worker.dart` (WorkManager periodic task, own DB/plugin init), `lib/core/notifications/notification_service.dart`, `POST_NOTIFICATIONS` runtime request in `settings_controller.dart` |
+| 11. Architecture and DI | `TaskRepository` / `SubjectRepository` / `ScheduleRepository` contracts in `domain/`, implementations in `data/`, injected through Riverpod providers in `*_providers.dart`. No screen file contains HTTP or SQL |
+| 12. Persistence | `lib/core/database/`: Drift, 3 tables with foreign keys, `watch()` streams, schema v2 with a migration; `shared_preferences` for `theme_mode` and `notifications_enabled`; works in airplane mode |
+| 13. Background work | `lib/background/deadline_worker.dart` (WorkManager periodic task with a battery constraint, own DB/plugin setup), `lib/core/notifications/notification_service.dart`, Android 13+ `POST_NOTIFICATIONS` request in `settings_controller.dart` |
+| Tests | `test/unit/` (repository, migration, domain logic, reminders, state holders, with fakes and mocktail) and `test/widget/app_flow_test.dart` (4 UI tests with `ProviderScope` overrides) |
 
 ## 12. Extra credit
 
-Implemented (pending instructor confirmation of what counts):
+- **Offline-first sync**: the UI reads only from Drift; "Import samples" and pull-to-refresh fetch the API and upsert by `remote_id`.
+- **Periodic background work with constraints, cancellable from Settings**: 3-hour periodic task that runs only while the battery is not low; the Settings switch cancels it (`deadline_worker.dart`, `settings_controller.dart`).
+- **Database migration**: schema v2 adds `tasks.remote_user_id`; `onUpgrade` in `app_database.dart`; tested from a real v1 database in `test/unit/migration_test.dart`.
+- **Navigation test across ≥ 3 screens**: `UI 1` in `test/widget/app_flow_test.dart` taps Dashboard → Tasks → Schedule → Settings.
+- **Signed release APK with app name and launcher icon**: "StudyFlow" label, adaptive icon (`android/app/src/main/res/mipmap-anydpi-v26/`), monochrome notification icon, release signing from `android/key.properties`.
 
-- **Offline-first sync** — UI always reads Drift; "Import samples" / pull-to-refresh fetches the API and upserts by `remote_id`.
-- **Adaptive layout** — `NavigationRail` instead of bottom bar at ≥ 600 dp (`lib/features/shell/home_shell.dart`); dashboard shows 4 stat columns.
-- **Navigation test across ≥ 3 screens** — `UI 1` in `test/widget/app_flow_test.dart`.
-
-- **Signed release APK with app name and launcher icon** — "StudyFlow" label, adaptive icon (`android/app/src/main/res/mipmap-anydpi-v26/`), monochrome notification icon, release signing from `android/key.properties`.
-
-Not done: debounced search *against the API* (search is local, debounced 300 ms).
+Not done: debounced search *against the API* (search is local, debounced 300 ms); list and detail side by side on wide screens (wide screens get a `NavigationRail` only).
 
 ## 13. Git and submission checklist
 
