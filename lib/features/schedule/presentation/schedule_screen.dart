@@ -1,39 +1,69 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/clock.dart';
+import '../../../core/utils/formatting.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../core/widgets/ui.dart';
 import '../../subjects/domain/subject.dart';
 import '../../subjects/presentation/subject_providers.dart';
 import '../domain/schedule_entry.dart';
 import 'schedule_providers.dart';
 
-class ScheduleScreen extends ConsumerWidget {
+class ScheduleScreen extends ConsumerStatefulWidget {
   const ScheduleScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ScheduleScreen> createState() => _ScheduleScreenState();
+}
+
+class _ScheduleScreenState extends ConsumerState<ScheduleScreen>
+    with RestorationMixin {
+  /// Selected weekday (1 = Monday); null until first build → today.
+  final _day = RestorableIntN(null);
+
+  @override
+  String? get restorationId => 'schedule';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) =>
+      registerForRestoration(_day, 'day');
+
+  @override
+  void dispose() {
+    _day.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final entries = ref.watch(scheduleEntriesProvider);
     final subjects = ref.watch(subjectMapProvider);
-    final today = ref.watch(nowProvider).weekday;
+    final now = ref.watch(nowProvider);
+    final day = _day.value ?? now.weekday;
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 72,
+        titleSpacing: kGutter,
         title: const Text('Schedule'),
         actions: [
-          IconButton(
+          HeaderIconButton(
             tooltip: 'Manage subjects',
-            icon: const Icon(Icons.category_outlined),
+            icon: Icons.category_outlined,
             onPressed: () => context.push('/schedule/subjects'),
           ),
+          HeaderIconButton(
+            tooltip: 'Add class',
+            icon: Icons.add,
+            filled: true,
+            onPressed: () => _addEntry(day),
+          ),
+          const SizedBox(width: kGutter),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'add-class',
-        onPressed: () => _addEntry(context, ref),
-        icon: const Icon(Icons.add),
-        label: const Text('Add class'),
       ),
       body: switch (entries) {
         AsyncData(:final value) when value.isEmpty => EmptyView(
@@ -42,26 +72,21 @@ class ScheduleScreen extends ConsumerWidget {
           message: 'Add your weekly classes to build a timetable.',
           actions: [
             FilledButton.icon(
-              onPressed: () => _addEntry(context, ref),
+              onPressed: () => _addEntry(day),
               icon: const Icon(Icons.add),
               label: const Text('Add class'),
             ),
           ],
         ),
-        AsyncData(:final value) => ListView(
-          padding: const EdgeInsets.only(bottom: 96),
-          children: [
-            for (var day = 1; day <= 7; day++)
-              if (value.any((e) => e.dayOfWeek == day))
-                _DaySection(
-                  day: day,
-                  isToday: day == today,
-                  entries: value.where((e) => e.dayOfWeek == day).toList(),
-                  subjects: subjects,
-                  onDelete: (e) =>
-                      ref.read(scheduleRepositoryProvider).deleteEntry(e.id),
-                ),
-          ],
+        AsyncData(:final value) => _WeekView(
+          entries: value,
+          subjects: subjects,
+          now: now,
+          day: day,
+          onSelectDay: (d) => setState(() => _day.value = d),
+          onAdd: () => _addEntry(day),
+          onDelete: (e) =>
+              ref.read(scheduleRepositoryProvider).deleteEntry(e.id),
         ),
         AsyncError(:final error) => ErrorView(
           message: 'Could not load schedule.\n$error',
@@ -72,7 +97,7 @@ class ScheduleScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _addEntry(BuildContext context, WidgetRef ref) async {
+  Future<void> _addEntry(int day) async {
     final subjects = ref.read(subjectsProvider).value ?? const [];
     if (subjects.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -88,79 +113,375 @@ class ScheduleScreen extends ConsumerWidget {
     }
     final draft = await showDialog<ScheduleEntryDraft>(
       context: context,
-      builder: (_) => _EntryDialog(subjects: subjects),
+      builder: (_) => _EntryDialog(subjects: subjects, initialDay: day),
     );
     if (draft != null) {
       await ref.read(scheduleRepositoryProvider).addEntry(draft);
+      if (mounted) setState(() => _day.value = draft.dayOfWeek);
     }
   }
 }
 
-class _DaySection extends StatelessWidget {
-  const _DaySection({
-    required this.day,
-    required this.isToday,
+class _WeekView extends StatelessWidget {
+  const _WeekView({
     required this.entries,
     required this.subjects,
+    required this.now,
+    required this.day,
+    required this.onSelectDay,
+    required this.onAdd,
     required this.onDelete,
   });
 
-  final int day;
-  final bool isToday;
   final List<ScheduleEntry> entries;
   final Map<int, Subject> subjects;
+  final DateTime now;
+  final int day;
+  final ValueChanged<int> onSelectDay;
+  final VoidCallback onAdd;
   final ValueChanged<ScheduleEntry> onDelete;
 
   @override
   Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final today = DateTime(now.year, now.month, now.day);
+    final monday = today.subtract(Duration(days: now.weekday - 1));
+    final dayEntries = entries.where((e) => e.dayOfWeek == day).toList();
+    final total = dayEntries.fold<int>(
+      0,
+      (sum, e) => sum + e.endMinutes - e.startMinutes,
+    );
+    final isToday = day == now.weekday;
+    final nowMinutes = now.hour * 60 + now.minute;
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 32),
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Semantics(
-            header: true,
-            child: Text(
-              isToday
-                  ? '${weekdayNames[day - 1]} (today)'
-                  : weekdayNames[day - 1],
-              style: text.titleMedium?.copyWith(
-                fontWeight: isToday ? FontWeight.bold : null,
-              ),
-            ),
+          padding: const EdgeInsets.symmetric(horizontal: kGutter - 2),
+          child: Row(
+            children: [
+              for (var d = 1; d <= 7; d++)
+                Expanded(
+                  child: _DayCell(
+                    date: monday.add(Duration(days: d - 1)),
+                    selected: d == day,
+                    isToday: d == now.weekday,
+                    hasClasses: entries.any((e) => e.dayOfWeek == d),
+                    onTap: () => onSelectDay(d),
+                  ),
+                ),
+            ],
           ),
         ),
-        for (final e in entries)
-          Card(
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: ListTile(
-              leading: Icon(
-                Icons.circle,
-                color: Color(subjects[e.subjectId]?.colorValue ?? 0xFF9E9E9E),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(kGutter, 24, kGutter, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text.rich(
+                    TextSpan(
+                      text: weekdayNames[day - 1],
+                      style: text.titleMedium,
+                      children: [
+                        TextSpan(
+                          text:
+                              ' · ${dayEntries.length} ${dayEntries.length == 1 ? 'class' : 'classes'}',
+                          style: text.titleMedium?.copyWith(
+                            color: s.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-              title: Text(subjects[e.subjectId]?.name ?? 'Unknown subject'),
-              subtitle: Text(
-                [
-                  '${formatMinutes(e.startMinutes)}–${formatMinutes(e.endMinutes)}',
-                  if (e.room != null) 'Room ${e.room}',
-                ].join(' · '),
-              ),
-              trailing: IconButton(
-                tooltip: 'Delete class',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => onDelete(e),
-              ),
-            ),
+              if (total > 0)
+                Text(
+                  formatSpan(Duration(minutes: total)),
+                  style: text.labelMedium?.copyWith(color: s.onSurfaceVariant),
+                ),
+            ],
           ),
+        ),
+        AnimatedSwitcher(
+          duration: AppTheme.medium,
+          child: dayEntries.isEmpty
+              ? Padding(
+                  key: ValueKey('empty-$day'),
+                  padding: const EdgeInsets.symmetric(horizontal: kGutter),
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: s.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: s.outlineVariant),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.free_breakfast_outlined,
+                          color: s.onSurfaceVariant,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'No classes on ${weekdayNames[day - 1]}.',
+                          style: text.bodyMedium?.copyWith(
+                            color: s.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton.icon(
+                          onPressed: onAdd,
+                          icon: const Icon(Icons.add),
+                          label: const Text('Add class'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : Column(
+                  key: ValueKey('day-$day'),
+                  children: [
+                    for (final e in dayEntries)
+                      _ClassRow(
+                        entry: e,
+                        subject: subjects[e.subjectId],
+                        isNow:
+                            isToday &&
+                            nowMinutes >= e.startMinutes &&
+                            nowMinutes < e.endMinutes,
+                        minutesLeft: e.endMinutes - nowMinutes,
+                        onDelete: () => onDelete(e),
+                      ),
+                  ],
+                ),
+        ),
       ],
     );
   }
 }
 
+class _DayCell extends StatelessWidget {
+  const _DayCell({
+    required this.date,
+    required this.selected,
+    required this.isToday,
+    required this.hasClasses,
+    required this.onTap,
+  });
+
+  final DateTime date;
+  final bool selected;
+  final bool isToday;
+  final bool hasClasses;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final fg = selected ? s.onPrimary : s.onSurface;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label:
+          '${DateFormat('EEEE d MMMM').format(date)}${isToday ? ', today' : ''}${hasClasses ? '' : ', no classes'}',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(14),
+            child: AnimatedContainer(
+              duration: AppTheme.fast,
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                color: selected ? s.primary : s.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: selected
+                      ? s.primary
+                      : isToday
+                      ? s.primary.withValues(alpha: 0.6)
+                      : s.outlineVariant,
+                  width: isToday && !selected ? 1.5 : 1,
+                ),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    DateFormat('E').format(date),
+                    style: text.labelSmall?.copyWith(
+                      color: selected ? fg : s.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${date.day}',
+                    style: text.titleMedium?.copyWith(color: fg),
+                  ),
+                  const SizedBox(height: 4),
+                  SubjectDot(
+                    size: 5,
+                    color: hasClasses
+                        ? (selected ? s.onPrimary : s.primary)
+                        : Colors.transparent,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ClassRow extends StatelessWidget {
+  const _ClassRow({
+    required this.entry,
+    required this.subject,
+    required this.isNow,
+    required this.minutesLeft,
+    required this.onDelete,
+  });
+
+  final ScheduleEntry entry;
+  final Subject? subject;
+  final bool isNow;
+  final int minutesLeft;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final color = subject != null ? Color(subject!.colorValue) : s.outline;
+    final details = [
+      if (entry.room != null && entry.room!.isNotEmpty) 'Room ${entry.room}',
+      if (isNow) '${formatSpan(Duration(minutes: minutesLeft))} left',
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(kGutter, 0, kGutter, 10),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: 52,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      formatMinutes(entry.startMinutes),
+                      style: text.labelMedium?.copyWith(fontSize: 14),
+                    ),
+                    Text(
+                      formatMinutes(entry.endMinutes),
+                      style: text.labelSmall?.copyWith(
+                        color: s.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: isNow ? s.primaryContainer : s.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isNow ? s.primary : s.outlineVariant,
+                    width: isNow ? 1.5 : 1,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Row(
+                  children: [
+                    Container(width: 5, color: color),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    subject?.name ?? 'Unknown subject',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: text.titleSmall?.copyWith(
+                                      color: isNow
+                                          ? s.onPrimaryContainer
+                                          : null,
+                                    ),
+                                  ),
+                                ),
+                                if (isNow) ...[
+                                  const SizedBox(width: 8),
+                                  const StatusPill(
+                                    label: 'Now',
+                                    icon: Icons.play_arrow_rounded,
+                                    tone: PillTone.primary,
+                                  ),
+                                ],
+                              ],
+                            ),
+                            if (details.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                details.join(' · '),
+                                style: text.bodySmall?.copyWith(
+                                  color: isNow
+                                      ? s.onPrimaryContainer
+                                      : s.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Delete class',
+                      icon: Icon(
+                        Icons.delete_outline,
+                        color: s.onSurfaceVariant,
+                      ),
+                      onPressed: onDelete,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _EntryDialog extends StatefulWidget {
-  const _EntryDialog({required this.subjects});
+  const _EntryDialog({required this.subjects, required this.initialDay});
   final List<Subject> subjects;
+  final int initialDay;
 
   @override
   State<_EntryDialog> createState() => _EntryDialogState();
@@ -168,7 +489,7 @@ class _EntryDialog extends StatefulWidget {
 
 class _EntryDialogState extends State<_EntryDialog> {
   late int _subjectId = widget.subjects.first.id;
-  int _day = DateTime.now().weekday;
+  late int _day = widget.initialDay;
   TimeOfDay _start = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay _end = const TimeOfDay(hour: 10, minute: 30);
   final _room = TextEditingController();

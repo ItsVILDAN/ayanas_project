@@ -89,7 +89,7 @@ class FakeTaskRepository implements TaskRepository {
 
 class FakeSubjectRepository implements SubjectRepository {
   final _store = _Store<List<Subject>>(const [
-    Subject(id: 1, name: 'Mathematics', colorValue: 0xFF3F51B5),
+    Subject(id: 1, name: 'Mathematics', colorValue: 0xFF4F46E5),
   ]);
 
   @override

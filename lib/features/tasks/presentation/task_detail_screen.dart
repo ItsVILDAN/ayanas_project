@@ -8,7 +8,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../subjects/presentation/subject_providers.dart';
 import '../domain/task.dart';
 import 'task_providers.dart';
-import 'widgets/task_tile.dart';
+import '../../../core/widgets/ui.dart';
 
 class TaskDetailScreen extends ConsumerWidget {
   const TaskDetailScreen({super.key, required this.taskId});
@@ -99,10 +99,9 @@ class _DetailBody extends ConsumerWidget {
     final subject = ref.watch(subjectMapProvider)[task.subjectId];
     final now = ref.watch(nowProvider);
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(kGutter, 8, kGutter, 24),
       children: [
         Hero(
           tag: 'task-title-${task.id}',
@@ -117,28 +116,28 @@ class _DetailBody extends ConsumerWidget {
           runSpacing: 8,
           children: [
             if (task.isOverdue(now))
-              StatusChip(
+              const StatusPill(
                 label: 'Overdue',
-                icon: Icons.warning_amber,
-                color: scheme.error,
+                icon: Icons.error_outline,
+                tone: PillTone.overdue,
               )
             else if (task.isCompleted)
-              StatusChip(
+              const StatusPill(
                 label: 'Completed',
-                icon: Icons.done,
-                color: scheme.primary,
+                icon: Icons.check,
+                tone: PillTone.done,
               )
             else
-              StatusChip(
+              const StatusPill(
                 label: 'In progress',
                 icon: Icons.timelapse,
-                color: scheme.onSurfaceVariant,
+                tone: PillTone.neutral,
               ),
             if (task.source == TaskSource.remote)
-              StatusChip(
+              const StatusPill(
                 label: 'Imported sample',
                 icon: Icons.cloud_outlined,
-                color: scheme.tertiary,
+                tone: PillTone.neutral,
               ),
           ],
         ),

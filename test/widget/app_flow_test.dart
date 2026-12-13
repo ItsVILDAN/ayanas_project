@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:studyflow/core/widgets/ui.dart';
 import 'package:studyflow/features/tasks/domain/task.dart';
 
 import '../helpers/fakes.dart';
@@ -20,8 +21,9 @@ void main() {
       ]),
     );
 
-    expect(find.widgetWithText(AppBar, 'Dashboard'), findsOneWidget);
-    expect(find.text("Today's tasks"), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Your day'), findsOneWidget);
+    expect(find.text('15:00'), findsOneWidget); // due time in the task card
+    expect(find.widgetWithText(StatusPill, 'Today'), findsOneWidget);
     expect(find.text('Physics lab'), findsOneWidget);
 
     await tapNav(tester, 'Tasks');
@@ -30,7 +32,8 @@ void main() {
 
     await tapNav(tester, 'Schedule');
     expect(find.widgetWithText(AppBar, 'Schedule'), findsOneWidget);
-    expect(find.text('Monday (today)'), findsOneWidget); // fixedNow is a Monday
+    // fixedNow is a Monday: today is pre-selected in the week strip.
+    expect(find.textContaining('Monday · 1 class'), findsOneWidget);
     expect(find.text('Mathematics'), findsOneWidget);
 
     await tapNav(tester, 'Settings');
@@ -99,6 +102,6 @@ void main() {
     await tester.tap(find.byTooltip('Mark as done'));
     await tester.pumpAndSettle();
     expect(repo.tasks.single.isCompleted, isTrue);
-    expect(find.text('Done'), findsOneWidget);
+    expect(find.widgetWithText(StatusPill, 'Done'), findsOneWidget);
   });
 }

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatting.dart';
+import '../../../../core/widgets/ui.dart';
 import '../../../subjects/domain/subject.dart';
 import '../../domain/task.dart';
 
-/// List row for a task. Status is conveyed by icon + text, not colour alone.
+/// Bordered task card: square checkbox, title, subject dot + due time and a
+/// status pill. Status is conveyed by icon + text, not colour alone.
 class TaskTile extends StatelessWidget {
   const TaskTile({
     super.key,
@@ -23,126 +26,198 @@ class TaskTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final s = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final overdue = task.isOverdue(now);
+    final d = task.deadline;
+    final dueToday =
+        !task.isCompleted &&
+        !overdue &&
+        d != null &&
+        DateUtils.isSameDay(d, now);
 
-    final subtitleParts = <String>[
-      if (subject != null) subject!.name,
-      if (task.deadline != null)
-        'Due ${formatDeadline(task.deadline!, now)}'
-      else if (task.source == TaskSource.remote)
-        'Sample task · no deadline'
-      else
-        'No deadline',
-    ];
+    final when = d != null
+        ? formatDueShort(d, now)
+        : task.source == TaskSource.remote
+        ? 'sample · no deadline'
+        : 'no deadline';
+    final subtitle = subject != null ? '${subject!.name} · $when' : _cap(when);
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOut,
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: task.isCompleted
-            ? scheme.surfaceContainerHighest
-            : scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
-        border: Border(
-          left: BorderSide(
-            width: 4,
-            color: subject != null
-                ? Color(subject!.colorValue)
-                : scheme.outlineVariant,
+    final pill = overdue
+        ? const StatusPill(
+            label: 'Overdue',
+            icon: Icons.error_outline,
+            tone: PillTone.overdue,
+          )
+        : task.isCompleted
+        ? const StatusPill(
+            label: 'Done',
+            icon: Icons.check,
+            tone: PillTone.done,
+          )
+        : dueToday
+        ? const StatusPill(
+            label: 'Today',
+            icon: Icons.schedule,
+            tone: PillTone.today,
+          )
+        : null;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: kGutter, vertical: 5),
+      child: AnimatedContainer(
+        duration: AppTheme.medium,
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          color: s.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: overdue ? s.error.withValues(alpha: 0.35) : s.outlineVariant,
           ),
         ),
-      ),
-      // Transparent Material so ink splashes paint above the decoration.
-      child: Material(
-        type: MaterialType.transparency,
-        child: ListTile(
-          onTap: onTap,
-          leading: Semantics(
-            button: true,
-            checked: task.isCompleted,
-            label: task.isCompleted
-                ? 'Mark ${task.title} as not completed'
-                : 'Mark ${task.title} as completed',
-            excludeSemantics: true,
-            child: IconButton(
-              tooltip: task.isCompleted ? 'Mark as not done' : 'Mark as done',
-              onPressed: onToggle,
-              icon: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                transitionBuilder: (c, a) =>
-                    ScaleTransition(scale: a, child: c),
-                child: Icon(
-                  task.isCompleted
-                      ? Icons.check_circle
-                      : Icons.radio_button_unchecked,
-                  key: ValueKey(task.isCompleted),
-                  color: task.isCompleted
-                      ? scheme.primary
-                      : scheme.onSurfaceVariant,
-                ),
+        // Transparent Material so ink splashes paint above the decoration.
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 8, 14, 8),
+              child: Row(
+                children: [
+                  _CheckBox(
+                    checked: task.isCompleted,
+                    title: task.title,
+                    onToggle: onToggle,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Hero(
+                          tag: 'task-title-${task.id}',
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: AnimatedDefaultTextStyle(
+                              duration: AppTheme.medium,
+                              style: text.titleSmall!.copyWith(
+                                color: task.isCompleted
+                                    ? s.onSurfaceVariant
+                                    : s.onSurface,
+                                decoration: task.isCompleted
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
+                              child: Text(
+                                task.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            if (subject != null) ...[
+                              SubjectDot(color: Color(subject!.colorValue)),
+                              const SizedBox(width: 6),
+                            ],
+                            Expanded(
+                              child: Text(
+                                subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.bodySmall?.copyWith(
+                                  color: s.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (pill != null) ...[const SizedBox(width: 8), pill],
+                ],
               ),
             ),
           ),
-          title: Hero(
-            tag: 'task-title-${task.id}',
-            child: Material(
-              type: MaterialType.transparency,
-              child: Text(
-                task.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: text.bodyLarge?.copyWith(
-                  decoration: task.isCompleted
-                      ? TextDecoration.lineThrough
-                      : null,
-                ),
-              ),
-            ),
-          ),
-          subtitle: Text(subtitleParts.join(' · ')),
-          trailing: overdue
-              ? StatusChip(
-                  label: 'Overdue',
-                  icon: Icons.warning_amber,
-                  color: scheme.error,
-                )
-              : task.isCompleted
-              ? StatusChip(
-                  label: 'Done',
-                  icon: Icons.done,
-                  color: scheme.primary,
-                )
-              : null,
         ),
       ),
     );
   }
+
+  static String _cap(String s) =>
+      s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 }
 
-class StatusChip extends StatelessWidget {
-  const StatusChip({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.color,
+/// 24 dp square checkbox (radius 8) inside a 44 dp hit area.
+class _CheckBox extends StatelessWidget {
+  const _CheckBox({
+    required this.checked,
+    required this.title,
+    required this.onToggle,
   });
-  final String label;
-  final IconData icon;
-  final Color color;
+
+  final bool checked;
+  final String title;
+  final VoidCallback onToggle;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(icon, size: 16, color: color),
-      const SizedBox(width: 4),
-      Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color),
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final status = StatusColors.of(context);
+    return Semantics(
+      button: true,
+      checked: checked,
+      label: checked
+          ? 'Mark $title as not completed'
+          : 'Mark $title as completed',
+      excludeSemantics: true,
+      child: Tooltip(
+        message: checked ? 'Mark as not done' : 'Mark as done',
+        child: InkResponse(
+          onTap: onToggle,
+          radius: 24,
+          child: SizedBox.square(
+            dimension: 44,
+            child: Center(
+              child: AnimatedContainer(
+                duration: AppTheme.fast,
+                curve: Curves.easeOut,
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: checked ? status.success : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: checked ? status.success : s.outline,
+                    width: 2,
+                  ),
+                ),
+                child: AnimatedSwitcher(
+                  duration: AppTheme.fast,
+                  transitionBuilder: (c, a) =>
+                      ScaleTransition(scale: a, child: c),
+                  child: checked
+                      ? Icon(
+                          Icons.check,
+                          key: const ValueKey(true),
+                          size: 16,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.black
+                              : Colors.white,
+                        )
+                      : const SizedBox.shrink(key: ValueKey(false)),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
-    ],
-  );
+    );
+  }
 }

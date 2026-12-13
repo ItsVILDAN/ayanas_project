@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../core/widgets/ui.dart';
 import '../../subjects/presentation/subject_providers.dart';
 import '../../tasks/domain/task.dart';
 import '../../tasks/presentation/task_providers.dart';
@@ -25,11 +27,36 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(dashboardSummaryProvider);
     final now = ref.watch(nowProvider);
+    final text = Theme.of(context).textTheme;
+    final s = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Dashboard')),
+      appBar: AppBar(
+        toolbarHeight: 84,
+        titleSpacing: kGutter,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              DateFormat('EEEE, d MMMM').format(now),
+              style: text.labelMedium?.copyWith(color: s.onSurfaceVariant),
+            ),
+            const SizedBox(height: 2),
+            Text('Your day', style: text.headlineMedium),
+          ],
+        ),
+        actions: [
+          HeaderIconButton(
+            icon: Icons.add,
+            tooltip: 'New task',
+            filled: true,
+            onPressed: () => context.push('/tasks/new'),
+          ),
+          const SizedBox(width: kGutter),
+        ],
+      ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
+        duration: AppTheme.medium,
         child: switch (summary) {
           AsyncData(:final value) => _DashboardBody(summary: value, now: now),
           AsyncError(:final error) => ErrorView(
@@ -50,11 +77,13 @@ class _DashboardBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final text = Theme.of(context).textTheme;
     final subjects = ref.watch(subjectMapProvider);
     final actions = ref.read(taskActionsProvider.notifier);
+    final text = Theme.of(context).textTheme;
+    final s = Theme.of(context).colorScheme;
 
     Widget tile(Task t) => TaskTile(
+      key: ValueKey('dash-${t.id}'),
       task: t,
       subject: subjects[t.subjectId],
       now: now,
@@ -62,38 +91,47 @@ class _DashboardBody extends ConsumerWidget {
       onToggle: () => actions.toggle(t),
     );
 
+    Widget empty(String message) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: kGutter, vertical: 4),
+      child: Text(
+        message,
+        style: text.bodyMedium?.copyWith(color: s.onSurfaceVariant),
+      ),
+    );
+
+    final dueTodayOpen = summary.dueToday.where((t) => !t.isCompleted).length;
+
     return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(top: 4, bottom: 24),
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: Text(
-            DateFormat('EEEE, d MMMM').format(now),
-            style: text.titleMedium,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: kGutter),
+          child: _HeroCard(summary: summary),
         ),
+        const SizedBox(height: 12),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: kGutter),
           child: LayoutBuilder(
             builder: (context, c) {
               final columns = c.maxWidth >= 600 ? 4 : 2;
-              final width = (c.maxWidth - (columns - 1) * 8) / columns;
+              const gap = 12.0;
+              final width = (c.maxWidth - (columns - 1) * gap) / columns;
               final cards = [
                 _StatCard(
                   label: 'Due today',
-                  value: summary.dueToday.where((t) => !t.isCompleted).length,
-                  icon: Icons.today,
-                ),
-                _StatCard(
-                  label: 'Upcoming (7 days)',
-                  value: summary.upcoming.length,
-                  icon: Icons.upcoming,
+                  value: dueTodayOpen,
+                  icon: Icons.today_outlined,
                 ),
                 _StatCard(
                   label: 'Overdue',
                   value: summary.overdue.length,
-                  icon: Icons.warning_amber,
+                  icon: Icons.error_outline,
                   alert: summary.overdue.isNotEmpty,
+                ),
+                _StatCard(
+                  label: 'Next 7 days',
+                  value: summary.upcoming.length,
+                  icon: Icons.date_range_outlined,
                 ),
                 _StatCard(
                   label: 'Completed',
@@ -102,8 +140,8 @@ class _DashboardBody extends ConsumerWidget {
                 ),
               ];
               return Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: gap,
+                runSpacing: gap,
                 children: [
                   for (final c in cards) SizedBox(width: width, child: c),
                 ],
@@ -111,29 +149,27 @@ class _DashboardBody extends ConsumerWidget {
             },
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: _ProgressCard(summary: summary),
+        SectionHeader(
+          title: 'Today',
+          actionLabel: 'See all',
+          onAction: () => context.go('/tasks'),
         ),
-        _Section(
-          title: "Today's tasks",
-          emptyText: 'Nothing due today.',
-          children: [for (final t in summary.dueToday) tile(t)],
-        ),
-        if (summary.overdue.isNotEmpty)
-          _Section(
-            title: 'Overdue',
-            emptyText: '',
-            children: [for (final t in summary.overdue) tile(t)],
-          ),
-        _Section(
-          title: 'Upcoming deadlines',
-          emptyText: 'No deadlines in the next 7 days.',
-          children: [for (final t in summary.upcoming.take(10)) tile(t)],
-        ),
+        if (summary.dueToday.isEmpty)
+          empty('Nothing due today.')
+        else
+          for (final t in summary.dueToday) tile(t),
+        if (summary.overdue.isNotEmpty) ...[
+          const SectionHeader(title: 'Overdue'),
+          for (final t in summary.overdue) tile(t),
+        ],
+        const SectionHeader(title: 'Upcoming'),
+        if (summary.upcoming.isEmpty)
+          empty('No deadlines in the next 7 days.')
+        else
+          for (final t in summary.upcoming.take(10)) tile(t),
         if (summary.total == 0)
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(kGutter, 24, kGutter, 0),
             child: FilledButton.icon(
               onPressed: () => context.push('/tasks/new'),
               icon: const Icon(Icons.add),
@@ -141,6 +177,100 @@ class _DashboardBody extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Indigo progress card with a completion ring.
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.summary});
+  final DashboardSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = StatusColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final pct = (summary.progress * 100).round();
+    final onHero = status.onHero;
+
+    final dueToday = summary.dueToday.where((t) => !t.isCompleted).toList();
+    final focus = summary.overdue.isNotEmpty
+        ? summary.overdue.first
+        : dueToday.isNotEmpty
+        ? dueToday.first
+        : null;
+    final hint = summary.total == 0
+        ? 'Add a task to start tracking your progress.'
+        : focus == null
+        ? 'Nothing due today and nothing overdue. Nice work!'
+        : '${dueToday.length} due today · ${summary.overdue.length} overdue.'
+              ' Finish "${focus.title}" first.';
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: status.hero,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          Semantics(
+            label: 'Completion progress',
+            value: '$pct',
+            excludeSemantics: true,
+            child: SizedBox.square(
+              dimension: 76,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: summary.progress),
+                duration: const Duration(milliseconds: 600),
+                curve: Curves.easeOutCubic,
+                builder: (context, v, _) => Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CircularProgressIndicator(
+                      value: v,
+                      strokeWidth: 8,
+                      strokeCap: StrokeCap.round,
+                      color: onHero,
+                      backgroundColor: status.heroTrack,
+                    ),
+                    Center(
+                      child: Text(
+                        '${(v * 100).round()}%',
+                        style: text.titleMedium?.copyWith(
+                          color: onHero,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${summary.completed} of ${summary.total} tasks done',
+                  style: text.titleMedium?.copyWith(color: onHero),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  hint,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(
+                    color: onHero.withValues(alpha: 0.85),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -159,108 +289,62 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final s = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final fg = alert ? scheme.onErrorContainer : scheme.onSurface;
+    final fg = alert ? s.onErrorContainer : s.onSurface;
+    final iconFg = alert ? s.onErrorContainer : s.primary;
+    final iconBg = alert ? s.error.withValues(alpha: 0.15) : s.primaryContainer;
     return Semantics(
       label: '$label: $value',
       excludeSemantics: true,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
+        duration: AppTheme.medium,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: alert ? scheme.errorContainer : scheme.surfaceContainerLow,
+          color: alert ? s.errorContainer : s.surfaceContainerLow,
           borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: alert ? s.error.withValues(alpha: 0.3) : s.outlineVariant,
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Icon(icon, color: fg),
-            const SizedBox(height: 8),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              child: Text(
-                '$value',
-                key: ValueKey(value),
-                style: text.headlineMedium?.copyWith(color: fg),
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(12),
               ),
+              child: Icon(icon, size: 22, color: iconFg),
             ),
-            Text(label, style: text.bodyMedium?.copyWith(color: fg)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ProgressCard extends StatelessWidget {
-  const _ProgressCard({required this.summary});
-  final DashboardSummary summary;
-
-  @override
-  Widget build(BuildContext context) {
-    final pct = (summary.progress * 100).round();
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Overall progress',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            TweenAnimationBuilder<double>(
-              tween: Tween(end: summary.progress),
-              duration: const Duration(milliseconds: 500),
-              builder: (context, v, _) => LinearProgressIndicator(
-                value: v,
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(4),
-                semanticsLabel: 'Completion progress',
-                semanticsValue: '$pct',
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AnimatedSwitcher(
+                    duration: AppTheme.medium,
+                    child: Text(
+                      '$value',
+                      key: ValueKey(value),
+                      style: text.titleLarge?.copyWith(color: fg, height: 1.1),
+                    ),
+                  ),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelMedium?.copyWith(
+                      color: alert ? fg : s.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${summary.completed} of ${summary.total} tasks completed ($pct%)',
             ),
           ],
         ),
       ),
     );
   }
-}
-
-class _Section extends StatelessWidget {
-  const _Section({
-    required this.title,
-    required this.emptyText,
-    required this.children,
-  });
-  final String title;
-  final String emptyText;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Semantics(
-          header: true,
-          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-        ),
-      ),
-      if (children.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Text(emptyText),
-        )
-      else
-        ...children,
-    ],
-  );
 }
