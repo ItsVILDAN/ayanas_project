@@ -35,6 +35,8 @@ void main() {
     // fixedNow is a Monday: today is pre-selected in the week strip.
     expect(find.textContaining('Monday · 1 class'), findsOneWidget);
     expect(find.text('Mathematics'), findsOneWidget);
+    // 10:00 is inside the 09:00-10:30 class, so it is marked as happening now.
+    expect(find.widgetWithText(StatusPill, 'Now'), findsOneWidget);
 
     await tapNav(tester, 'Settings');
     expect(find.widgetWithText(AppBar, 'Settings'), findsOneWidget);

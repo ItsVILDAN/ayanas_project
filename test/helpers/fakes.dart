@@ -167,6 +167,11 @@ Future<SharedPreferences> pumpStudyFlow(
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 2.625;
   addTearDown(tester.view.reset);
+  // Reduce motion, as a user can in Android settings: looping animations
+  // (the pulsing "Now" dot) stand still so pumpAndSettle can finish.
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(

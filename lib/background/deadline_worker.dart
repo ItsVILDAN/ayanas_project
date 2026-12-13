@@ -68,7 +68,12 @@ class WorkmanagerScheduler implements BackgroundScheduler {
         existingWorkPolicy: replace
             ? ExistingPeriodicWorkPolicy.update
             : ExistingPeriodicWorkPolicy.keep,
-        constraints: Constraints(networkType: NetworkType.notRequired),
+        // Local-only check: no network needed, but skip runs while the
+        // battery is low so reminders never drain a nearly empty phone.
+        constraints: Constraints(
+          networkType: NetworkType.notRequired,
+          requiresBatteryNotLow: true,
+        ),
       );
 
   @override

@@ -12,78 +12,90 @@ abstract final class AppTheme {
   static const fast = Duration(milliseconds: 150);
   static const medium = Duration(milliseconds: 250);
 
+  static const _seed = Color(0xFF4F46E5);
+
   static ThemeData light() => _build(_lightScheme, StatusColors.light);
   static ThemeData dark() => _build(_darkScheme, StatusColors.dark);
 
-  static const _lightScheme = ColorScheme(
-    brightness: Brightness.light,
-    primary: Color(0xFF4F46E5),
-    onPrimary: Color(0xFFFFFFFF),
-    primaryContainer: Color(0xFFE0E7FF),
-    onPrimaryContainer: Color(0xFF312E81),
-    secondary: Color(0xFF4F46E5),
-    onSecondary: Color(0xFFFFFFFF),
-    secondaryContainer: Color(0xFFE0E7FF),
-    onSecondaryContainer: Color(0xFF312E81),
-    tertiary: Color(0xFFEA580C),
-    onTertiary: Color(0xFF000000),
-    tertiaryContainer: Color(0xFFFFEDD5),
-    onTertiaryContainer: Color(0xFF9A3412),
-    error: Color(0xFFDC2626),
-    onError: Color(0xFFFFFFFF),
-    errorContainer: Color(0xFFFEE2E2),
-    onErrorContainer: Color(0xFF991B1B),
-    surface: Color(0xFFF5F7FF),
-    onSurface: Color(0xFF1E1B4B),
-    onSurfaceVariant: Color(0xFF475569),
-    surfaceContainerLowest: Color(0xFFFFFFFF),
-    surfaceContainerLow: Color(0xFFFFFFFF),
-    surfaceContainer: Color(0xFFEEF2FF),
-    surfaceContainerHigh: Color(0xFFE8ECFB),
-    surfaceContainerHighest: Color(0xFFE0E7FF),
-    outline: Color(0xFF94A3B8),
-    outlineVariant: Color(0xFFE0E7FF),
-    inverseSurface: Color(0xFF1E1B4B),
-    onInverseSurface: Color(0xFFE0E7FF),
-    inversePrimary: Color(0xFFA5B4FC),
-    shadow: Color(0xFF000000),
-    scrim: Color(0xFF000000),
-  );
+  // Material 3 scheme generated from the brand indigo, then pinned to the
+  // exact design tokens so every role matches the design file.
+  static final _lightScheme =
+      ColorScheme.fromSeed(
+        seedColor: _seed,
+        brightness: Brightness.light,
+      ).copyWith(
+        brightness: Brightness.light,
+        primary: Color(0xFF4F46E5),
+        onPrimary: Color(0xFFFFFFFF),
+        primaryContainer: Color(0xFFE0E7FF),
+        onPrimaryContainer: Color(0xFF312E81),
+        secondary: Color(0xFF4F46E5),
+        onSecondary: Color(0xFFFFFFFF),
+        secondaryContainer: Color(0xFFE0E7FF),
+        onSecondaryContainer: Color(0xFF312E81),
+        tertiary: Color(0xFFEA580C),
+        onTertiary: Color(0xFF000000),
+        tertiaryContainer: Color(0xFFFFEDD5),
+        onTertiaryContainer: Color(0xFF9A3412),
+        error: Color(0xFFDC2626),
+        onError: Color(0xFFFFFFFF),
+        errorContainer: Color(0xFFFEE2E2),
+        onErrorContainer: Color(0xFF991B1B),
+        surface: Color(0xFFF5F7FF),
+        onSurface: Color(0xFF1E1B4B),
+        onSurfaceVariant: Color(0xFF475569),
+        surfaceContainerLowest: Color(0xFFFFFFFF),
+        surfaceContainerLow: Color(0xFFFFFFFF),
+        surfaceContainer: Color(0xFFEEF2FF),
+        surfaceContainerHigh: Color(0xFFE8ECFB),
+        surfaceContainerHighest: Color(0xFFE0E7FF),
+        outline: Color(0xFF94A3B8),
+        outlineVariant: Color(0xFFE0E7FF),
+        inverseSurface: Color(0xFF1E1B4B),
+        onInverseSurface: Color(0xFFE0E7FF),
+        inversePrimary: Color(0xFFA5B4FC),
+        shadow: Color(0xFF000000),
+        scrim: Color(0xFF000000),
+      );
 
-  static const _darkScheme = ColorScheme(
-    brightness: Brightness.dark,
-    primary: Color(0xFFA5B4FC),
-    onPrimary: Color(0xFF1E1B4B),
-    primaryContainer: Color(0xFF312E81),
-    onPrimaryContainer: Color(0xFFE0E7FF),
-    secondary: Color(0xFFA5B4FC),
-    onSecondary: Color(0xFF1E1B4B),
-    secondaryContainer: Color(0xFF312E81),
-    onSecondaryContainer: Color(0xFFE0E7FF),
-    tertiary: Color(0xFFFB923C),
-    onTertiary: Color(0xFF000000),
-    tertiaryContainer: Color(0xFF431407),
-    onTertiaryContainer: Color(0xFFFDBA74),
-    error: Color(0xFFF87171),
-    onError: Color(0xFF000000),
-    errorContainer: Color(0xFF3B1219),
-    onErrorContainer: Color(0xFFFCA5A5),
-    surface: Color(0xFF0E1024),
-    onSurface: Color(0xFFE0E7FF),
-    onSurfaceVariant: Color(0xFFA3AACB),
-    surfaceContainerLowest: Color(0xFF0B0D1E),
-    surfaceContainerLow: Color(0xFF181B35),
-    surfaceContainer: Color(0xFF1D2140),
-    surfaceContainerHigh: Color(0xFF252A4D),
-    surfaceContainerHighest: Color(0xFF2E3360),
-    outline: Color(0xFF6B7399),
-    outlineVariant: Color(0xFF2E3360),
-    inverseSurface: Color(0xFFE0E7FF),
-    onInverseSurface: Color(0xFF1E1B4B),
-    inversePrimary: Color(0xFF4F46E5),
-    shadow: Color(0xFF000000),
-    scrim: Color(0xFF000000),
-  );
+  static final _darkScheme =
+      ColorScheme.fromSeed(
+        seedColor: _seed,
+        brightness: Brightness.dark,
+      ).copyWith(
+        brightness: Brightness.dark,
+        primary: Color(0xFFA5B4FC),
+        onPrimary: Color(0xFF1E1B4B),
+        primaryContainer: Color(0xFF312E81),
+        onPrimaryContainer: Color(0xFFE0E7FF),
+        secondary: Color(0xFFA5B4FC),
+        onSecondary: Color(0xFF1E1B4B),
+        secondaryContainer: Color(0xFF312E81),
+        onSecondaryContainer: Color(0xFFE0E7FF),
+        tertiary: Color(0xFFFB923C),
+        onTertiary: Color(0xFF000000),
+        tertiaryContainer: Color(0xFF431407),
+        onTertiaryContainer: Color(0xFFFDBA74),
+        error: Color(0xFFF87171),
+        onError: Color(0xFF000000),
+        errorContainer: Color(0xFF3B1219),
+        onErrorContainer: Color(0xFFFCA5A5),
+        surface: Color(0xFF0E1024),
+        onSurface: Color(0xFFE0E7FF),
+        onSurfaceVariant: Color(0xFFA3AACB),
+        surfaceContainerLowest: Color(0xFF0B0D1E),
+        surfaceContainerLow: Color(0xFF181B35),
+        surfaceContainer: Color(0xFF1D2140),
+        surfaceContainerHigh: Color(0xFF252A4D),
+        surfaceContainerHighest: Color(0xFF2E3360),
+        outline: Color(0xFF6B7399),
+        outlineVariant: Color(0xFF2E3360),
+        inverseSurface: Color(0xFFE0E7FF),
+        onInverseSurface: Color(0xFF1E1B4B),
+        inversePrimary: Color(0xFF4F46E5),
+        shadow: Color(0xFF000000),
+        scrim: Color(0xFF000000),
+      );
 
   static TextTheme _text(ColorScheme s) {
     TextStyle t(double size, FontWeight w, {double? height, double? ls}) =>
@@ -294,6 +306,8 @@ abstract final class AppTheme {
 class StatusColors extends ThemeExtension<StatusColors> {
   const StatusColors({
     required this.success,
+    required this.onSuccess,
+    required this.onSwatch,
     required this.successContainer,
     required this.onSuccessContainer,
     required this.fieldBorder,
@@ -303,6 +317,12 @@ class StatusColors extends ThemeExtension<StatusColors> {
   });
 
   final Color success;
+
+  /// Foreground on [success] (e.g. the tick in a completed checkbox).
+  final Color onSuccess;
+
+  /// Foreground on a subject colour swatch.
+  final Color onSwatch;
   final Color successContainer;
   final Color onSuccessContainer;
 
@@ -316,6 +336,8 @@ class StatusColors extends ThemeExtension<StatusColors> {
 
   static const light = StatusColors(
     success: Color(0xFF047857),
+    onSuccess: Color(0xFFFFFFFF),
+    onSwatch: Color(0xFFFFFFFF),
     successContainer: Color(0xFFD1FAE5),
     onSuccessContainer: Color(0xFF065F46),
     fieldBorder: Color(0xFFC7D2FE),
@@ -326,6 +348,8 @@ class StatusColors extends ThemeExtension<StatusColors> {
 
   static const dark = StatusColors(
     success: Color(0xFF34D399),
+    onSuccess: Color(0xFF052E22),
+    onSwatch: Color(0xFFFFFFFF),
     successContainer: Color(0xFF052E22),
     onSuccessContainer: Color(0xFF6EE7B7),
     fieldBorder: Color(0xFF3A4070),
@@ -340,6 +364,8 @@ class StatusColors extends ThemeExtension<StatusColors> {
   @override
   StatusColors copyWith({
     Color? success,
+    Color? onSuccess,
+    Color? onSwatch,
     Color? successContainer,
     Color? onSuccessContainer,
     Color? fieldBorder,
@@ -348,6 +374,8 @@ class StatusColors extends ThemeExtension<StatusColors> {
     Color? heroTrack,
   }) => StatusColors(
     success: success ?? this.success,
+    onSuccess: onSuccess ?? this.onSuccess,
+    onSwatch: onSwatch ?? this.onSwatch,
     successContainer: successContainer ?? this.successContainer,
     onSuccessContainer: onSuccessContainer ?? this.onSuccessContainer,
     fieldBorder: fieldBorder ?? this.fieldBorder,
@@ -361,6 +389,8 @@ class StatusColors extends ThemeExtension<StatusColors> {
     if (other is! StatusColors) return this;
     return StatusColors(
       success: Color.lerp(success, other.success, t)!,
+      onSuccess: Color.lerp(onSuccess, other.onSuccess, t)!,
+      onSwatch: Color.lerp(onSwatch, other.onSwatch, t)!,
       successContainer: Color.lerp(
         successContainer,
         other.successContainer,

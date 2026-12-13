@@ -14,11 +14,15 @@ class StatusPill extends StatelessWidget {
     required this.label,
     required this.tone,
     this.icon,
+    this.live = false,
   });
 
   final String label;
   final PillTone tone;
   final IconData? icon;
+
+  /// Shows a pulsing dot instead of [icon] (e.g. the class happening now).
+  final bool live;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +44,10 @@ class StatusPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
+          if (live) ...[
+            PulsingDot(color: fg),
+            const SizedBox(width: 6),
+          ] else if (icon != null) ...[
             Icon(icon, size: 14, color: fg),
             const SizedBox(width: 4),
           ],
@@ -146,5 +153,55 @@ class SubjectDot extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
+}
+
+/// Small dot that gently pulses, driven by an [AnimationController].
+/// Stays still when the system asks to reduce motion.
+class PulsingDot extends StatefulWidget {
+  const PulsingDot({super.key, required this.color, this.size = 8});
+  final Color color;
+  final double size;
+
+  @override
+  State<PulsingDot> createState() => _PulsingDotState();
+}
+
+class _PulsingDotState extends State<PulsingDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+  late final Animation<double> _scale = Tween(
+    begin: 0.6,
+    end: 1.0,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller
+        ..stop()
+        ..value = 1;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ScaleTransition(
+    scale: _scale,
+    child: FadeTransition(
+      opacity: _scale,
+      child: SubjectDot(color: widget.color, size: widget.size),
+    ),
   );
 }
